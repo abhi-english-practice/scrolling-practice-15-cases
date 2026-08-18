@@ -1,0 +1,729 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#09080b">
+  <meta name="description" content="APTIS Part 1 reading practice teleprompter with highlighted collocations.">
+  <title>APTIS Part 1 · Reading Runner</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #09080b;
+      --surface: #120f16;
+      --panel: #17121d;
+      --line: rgba(255,255,255,.11);
+      --text: #f7f3f8;
+      --muted: #b7aebb;
+      --dim: #8c8290;
+      --pink: #ff2d92;
+      --amber: #ffb14b;
+      --mint: #49ddb0;
+      --blue: #5aaef4;
+      --mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+      --sans: Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --serif: Georgia, "Times New Roman", serif;
+      --prompt-size: 42px;
+      --runner-size: 38px;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      background:
+        radial-gradient(circle at 50% -10%, rgba(255,45,146,.12), transparent 30rem),
+        linear-gradient(180deg, #0b0910, #09080b 40%);
+      color: var(--text);
+      font-family: var(--sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app {
+      min-height: 100vh;
+      width: min(1200px, calc(100% - 24px));
+      margin: 0 auto;
+      padding: 14px 0 20px;
+      display: grid;
+      gap: 14px;
+    }
+
+    .topbar {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 12px;
+      align-items: center;
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      padding: 14px 16px;
+      background: rgba(18,15,22,.82);
+      backdrop-filter: blur(16px);
+      box-shadow: 0 16px 40px rgba(0,0,0,.28);
+    }
+
+    .brand {
+      min-width: 0;
+    }
+    .kicker {
+      color: var(--pink);
+      font: 700 11px/1.2 var(--mono);
+      letter-spacing: .16em;
+      text-transform: uppercase;
+      margin-bottom: 5px;
+    }
+    .title {
+      font: 700 clamp(18px, 3vw, 28px)/1.15 var(--serif);
+      letter-spacing: -.02em;
+      margin: 0;
+    }
+    .meta {
+      color: var(--muted);
+      font: 500 12px/1.4 var(--mono);
+      letter-spacing: .06em;
+      text-transform: uppercase;
+      text-align: right;
+    }
+
+    .controls {
+      display: grid;
+      grid-template-columns: repeat(7, auto) 1fr;
+      gap: 10px;
+      align-items: center;
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      padding: 12px;
+      background: rgba(18,15,22,.82);
+      backdrop-filter: blur(16px);
+    }
+
+    .btn {
+      border: 1px solid rgba(255,255,255,.12);
+      background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.03));
+      color: var(--text);
+      padding: 11px 14px;
+      border-radius: 14px;
+      font: 600 14px/1 var(--sans);
+      cursor: pointer;
+      transition: .18s ease;
+      min-height: 44px;
+    }
+    .btn:hover, .btn:focus-visible {
+      outline: none;
+      transform: translateY(-1px);
+      border-color: rgba(255,45,146,.45);
+      box-shadow: 0 8px 24px rgba(255,45,146,.13);
+    }
+    .btn.primary {
+      background: linear-gradient(180deg, rgba(255,45,146,.2), rgba(255,45,146,.08));
+      border-color: rgba(255,45,146,.45);
+    }
+
+    .countdown-box {
+      min-height: 44px;
+      display: grid;
+      place-items: center;
+      padding: 11px 14px;
+      border-radius: 14px;
+      border: 1px solid rgba(255,255,255,.12);
+      background: rgba(255,255,255,.03);
+      color: var(--amber);
+      font: 700 14px/1 var(--mono);
+      letter-spacing: .06em;
+    }
+
+    .range-wrap {
+      display: grid;
+      grid-template-columns: auto 120px auto;
+      align-items: center;
+      gap: 8px;
+      color: var(--muted);
+      font: 600 12px/1 var(--mono);
+      letter-spacing: .05em;
+      min-width: 0;
+    }
+    input[type="range"] {
+      width: 100%;
+    }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: 1fr 300px;
+      gap: 14px;
+      min-height: 0;
+      flex: 1;
+    }
+
+    .panel {
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      background: linear-gradient(180deg, rgba(21,17,26,.95), rgba(15,12,19,.95));
+      box-shadow: 0 18px 44px rgba(0,0,0,.26);
+      overflow: hidden;
+      min-height: 0;
+    }
+
+    .prompt-head {
+      padding: 12px 16px;
+      border-bottom: 1px solid rgba(255,255,255,.06);
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      align-items: center;
+      color: var(--muted);
+      font: 600 11px/1.3 var(--mono);
+      letter-spacing: .14em;
+      text-transform: uppercase;
+    }
+
+    .question-box {
+      padding: 16px 20px;
+      border-bottom: 1px solid rgba(255,255,255,.06);
+      background: rgba(255,255,255,.02);
+    }
+    .question-number {
+      color: var(--amber);
+      font: 700 13px/1 var(--mono);
+      letter-spacing: .08em;
+      margin-bottom: 10px;
+    }
+    .question-text {
+      font: 700 var(--prompt-size)/1.15 var(--serif);
+      letter-spacing: -.02em;
+      margin: 0;
+    }
+
+    .teleprompter {
+      position: relative;
+      height: calc(100vh - 285px);
+      min-height: 380px;
+      overflow: hidden;
+      background:
+        linear-gradient(180deg, rgba(0,0,0,.40), rgba(0,0,0,0) 14%, rgba(0,0,0,0) 86%, rgba(0,0,0,.40)),
+        radial-gradient(circle at 50% 50%, rgba(255,45,146,.05), transparent 60%);
+    }
+    .teleprompter::after {
+      content: "";
+      position: absolute;
+      left: 0; right: 0;
+      top: 50%;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, rgba(255,45,146,.55), transparent);
+      transform: translateY(-1px);
+      pointer-events: none;
+    }
+
+    .runner {
+      position: absolute;
+      left: 0; right: 0;
+      top: 100%;
+      padding: 0 22px 120px;
+      will-change: transform;
+    }
+    .runner p {
+      font: 650 var(--runner-size)/1.68 var(--sans);
+      letter-spacing: -.006em;
+      margin: 0;
+      text-align: left;
+      color: #fff;
+      text-shadow: 0 0 1px rgba(255,255,255,.08);
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+
+    .countdown-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 3;
+      display: grid;
+      place-items: center;
+      align-content: center;
+      gap: 10px;
+      background: rgba(7, 6, 10, .86);
+      text-align: center;
+      opacity: 1;
+    }
+
+    .countdown-overlay[hidden] {
+      display: none !important;
+    }
+    .countdown-title {
+      color: var(--pink);
+      font: 700 14px/1.1 var(--mono);
+      letter-spacing: .18em;
+      text-transform: uppercase;
+    }
+    .countdown-number {
+      color: #fff;
+      font: 700 clamp(72px, 16vw, 140px)/1 var(--serif);
+      letter-spacing: -.04em;
+    }
+
+    mark {
+      padding: .08em .24em .12em;
+      border-radius: .28em;
+      color: inherit;
+      font-weight: 800;
+      box-decoration-break: clone;
+      -webkit-box-decoration-break: clone;
+    }
+    mark.c1 { color: #ff88bf; background: rgba(255,45,146,.18); }
+    mark.c2 { color: #ffc676; background: rgba(255,177,75,.17); }
+    mark.c3 { color: #7fe8c6; background: rgba(73,221,176,.16); }
+
+    .sidebar {
+      padding: 12px;
+      display: grid;
+      grid-template-rows: auto auto 1fr;
+      gap: 12px;
+    }
+
+    .stat {
+      padding: 14px;
+      border: 1px solid rgba(255,255,255,.07);
+      border-radius: 16px;
+      background: rgba(255,255,255,.03);
+    }
+    .stat-label {
+      color: var(--dim);
+      font: 600 11px/1.2 var(--mono);
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+    .stat-value {
+      font: 700 24px/1.1 var(--serif);
+      letter-spacing: -.02em;
+    }
+
+    .chips {
+      display: grid;
+      gap: 10px;
+      align-content: start;
+    }
+    .chip {
+      padding: 12px 13px;
+      border-radius: 14px;
+      border: 1px solid rgba(255,255,255,.08);
+      background: rgba(255,255,255,.025);
+    }
+    .chip-title {
+      font: 700 12px/1.25 var(--mono);
+      color: #fff;
+      margin-bottom: 4px;
+    }
+    .chip-note {
+      color: var(--muted);
+      font: 500 12px/1.45 var(--sans);
+    }
+
+    .footer-note {
+      padding: 10px 14px;
+      color: var(--dim);
+      text-align: center;
+      font: 500 11px/1.5 var(--mono);
+      letter-spacing: .04em;
+    }
+
+    @media (max-width: 960px) {
+      .controls {
+        grid-template-columns: repeat(4, 1fr);
+      }
+      .range-wrap {
+        grid-column: span 3;
+      }
+      .workspace {
+        grid-template-columns: 1fr;
+      }
+      .teleprompter {
+        height: 62vh;
+      }
+      .sidebar {
+        grid-template-columns: repeat(2, 1fr);
+        grid-template-rows: none;
+      }
+      .chips {
+        grid-column: 1 / -1;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .app {
+        width: min(100% - 14px, 1200px);
+        padding-top: 8px;
+      }
+      .topbar {
+        grid-template-columns: 1fr;
+      }
+      .meta {
+        text-align: left;
+      }
+      .controls {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .range-wrap {
+        grid-column: span 2;
+      }
+      .question-text {
+        font-size: clamp(26px, 7vw, 34px);
+      }
+      .runner p {
+        font-size: clamp(24px, 6vw, 32px);
+      }
+      .sidebar {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="kicker">APTIS PART 1 · READING PRACTICE</div>
+        <h1 class="title">Running-text practice with highlighted collocations</h1>
+      </div>
+      <div class="meta"><span id="metaIndex">01</span> / <span id="metaTotal">15</span> · TELEPROMPTER MODE</div>
+    </header>
+
+    <section class="controls">
+      <button class="btn" id="prevBtn" type="button">← Previous</button>
+      <button class="btn primary" id="playBtn" type="button">▶ Play</button>
+      <button class="btn" id="restartBtn" type="button">↺ Restart</button>
+      <button class="btn" id="nextBtn" type="button">Next →</button>
+      <div class="countdown-box" id="countdownBox" aria-live="polite">Ready: 10</div>
+
+      <label class="range-wrap" for="speedRange">
+        <span>Speed</span>
+        <input id="speedRange" type="range" min="12" max="180" step="2" value="54">
+        <span id="speedValue">54 px/s</span>
+      </label>
+
+      <label class="range-wrap" for="fontRange">
+        <span>Text size</span>
+        <input id="fontRange" type="range" min="26" max="60" step="1" value="38">
+        <span id="fontValue">38 px</span>
+      </label>
+
+      <label class="range-wrap" for="promptRange">
+        <span>Question size</span>
+        <input id="promptRange" type="range" min="24" max="56" step="1" value="42">
+        <span id="promptValue">42 px</span>
+      </label>
+    </section>
+
+    <section class="workspace">
+      <div class="panel">
+        <div class="prompt-head">
+          <span>Question</span>
+          <span id="progressLabel">Question 01</span>
+        </div>
+
+        <div class="question-box">
+          <div class="question-number" id="questionNumber">01</div>
+          <h2 class="question-text" id="questionText"></h2>
+        </div>
+
+        <div class="teleprompter" id="teleprompter">
+          <div class="countdown-overlay" id="countdownOverlay" hidden>
+            <div class="countdown-title">GET READY</div>
+            <div class="countdown-number" id="countdownNumber">10</div>
+          </div>
+          <div class="runner" id="runner"></div>
+        </div>
+      </div>
+
+      <aside class="panel sidebar">
+        <div class="stat">
+          <div class="stat-label">Current</div>
+          <div class="stat-value" id="currentStat">01</div>
+        </div>
+
+        <div class="stat">
+          <div class="stat-label">Estimated reading</div>
+          <div class="stat-value" id="timeStat">~30s</div>
+        </div>
+
+        <div class="chips" id="chips"></div>
+      </aside>
+    </section>
+
+    <div class="footer-note">Press Play for a 10-second ready countdown, then a 30-second reading timer. When the 30 seconds end, the reading stops automatically.</div>
+  </div>
+
+  <script>
+    (() => {
+      "use strict";
+      const data = [{"n": 1, "q": "Please tell me about your family.", "en": "My family is quite small but very close-knit. I currently live on my own because of work, but my parents and younger sister live nearby. We usually have dinner together at the weekend and keep in touch through our family group chat. Although everyone has a busy schedule, we always make an effort to support one another, which is something I really value.", "vocab": ["very close-knit", "keep in touch", "make an effort to support one another"]}, {"n": 2, "q": "Tell me about the place you live in.", "en": "I live in a fairly quiet residential area on the outskirts of the city. It takes me about thirty minutes to commute to work, which is quite reasonable. There are several supermarkets, cafés and parks within walking distance of my apartment. I particularly like the area because it is peaceful but still well connected to the city centre.", "vocab": ["a fairly quiet residential area", "within walking distance", "well connected to the city centre"]}, {"n": 3, "q": "Describe your home.", "en": "I live in a modern two-bedroom apartment. It is not particularly spacious, but it is comfortable and well organised. My favourite part is the living room because it has plenty of natural light and a small desk where I can work from home. I have also added a few plants and family photographs to make the place feel more welcoming and personal.", "vocab": ["well organised", "plenty of natural light", "more welcoming and personal"]}, {"n": 4, "q": "What is your favourite season? Why?", "en": "My favourite season is autumn because the weather is usually mild and pleasant. It is neither too hot nor too cold, so commuting and spending time outdoors become much more comfortable. I particularly enjoy taking a walk after work when the air feels cool and refreshing. Autumn helps me clear my head and gives me a welcome break from my busy routine.", "vocab": ["mild and pleasant", "clear my head", "a welcome break from my busy routine"]}, {"n": 5, "q": "What is the weather like today?", "en": "Today, the weather is warm and slightly cloudy. It was quite sunny in the morning, but the temperature has become more comfortable during the afternoon. There is also a light breeze, so it is a pleasant day to be outside. If it does not rain later, I am planning to take a short walk after work to get some fresh air.", "vocab": ["warm and slightly cloudy", "a light breeze", "get some fresh air"]}, {"n": 6, "q": "How do you relax in the evening?", "en": "After a demanding day at work, I normally relax by having a light dinner and taking a short walk around my neighbourhood. When I get home, I listen to a podcast or watch an episode of a television series. I try not to check work emails too late because I need time to switch off mentally and prepare for a good night's sleep.", "vocab": ["a demanding day at work", "switch off mentally", "prepare for a good night's sleep"]}, {"n": 7, "q": "What is your favourite music?", "en": "My favourite type of music is acoustic pop because it has relaxing melodies and meaningful lyrics. I often listen to it while commuting to work or doing household chores. Music helps me reduce stress and improves my mood, especially after a busy day. I also enjoy discovering new artists, although I still regularly return to the songs I have listened to for years.", "vocab": ["acoustic pop", "reduce stress", "improves my mood"]}, {"n": 8, "q": "Describe a member of your family.", "en": "I would like to describe my mother because she has had a strong influence on me. She is hardworking, patient and extremely dependable. Whenever I face a difficult decision at work or in my personal life, she listens carefully and gives me practical advice. Although she has a busy routine of her own, she always makes time for the family, which I genuinely admire.", "vocab": ["a strong influence on me", "extremely dependable", "gives me practical advice"]}, {"n": 9, "q": "What do you like doing in your free time?", "en": "In my free time, I enjoy activities that help me maintain a healthy work-life balance. I usually go to the gym, read non-fiction books or meet a friend for coffee. I am also taking an online course to improve my professional skills. However, when I feel exhausted, I simply stay at home and watch a film because everyone needs time to recharge.", "vocab": ["maintain a healthy work-life balance", "improve my professional skills", "needs time to recharge"]}, {"n": 10, "q": "Tell me about your friends.", "en": "Most of my close friends are people I met at university or through work. They are supportive, open-minded and easy to talk to. Since we all have full-time jobs, it can be difficult to meet regularly, but we keep in touch online and arrange dinner whenever possible. I appreciate them because we can share honest opinions and rely on one another during difficult times.", "vocab": ["full-time jobs", "keep in touch online", "rely on one another"]}, {"n": 11, "q": "What sport do you like in your country?", "en": "In my country, football is the sport I enjoy most. It is extremely popular, and major matches often bring families, friends and colleagues together. I do not play football regularly, but I enjoy watching important games with my co-workers. The atmosphere can be incredibly exciting, especially when the national team is competing in an international tournament.", "vocab": ["major matches", "bring families, friends and colleagues together", "competing in an international tournament"]}, {"n": 12, "q": "Please tell me about your favourite film.", "en": "My favourite film is The Intern, a light-hearted comedy-drama about a retired man who becomes an intern at an online fashion company. I like it because it explores workplace relationships, personal growth and work-life balance in a warm and realistic way. The main characters learn from each other despite their age difference, so the film is both entertaining and meaningful.", "vocab": ["a light-hearted comedy-drama", "workplace relationships", "personal growth"]}, {"n": 13, "q": "Where did you go last night?", "en": "Last night, I went to a small restaurant near my office with two colleagues. We had just completed a demanding project, so we decided to celebrate over dinner. We talked about work at first, but soon moved on to travel plans and everyday life. It was a simple evening, but it helped me unwind after a stressful week.", "vocab": ["completed a demanding project", "celebrate over dinner", "unwind after a stressful week"]}, {"n": 14, "q": "What do you like doing with your friends?", "en": "Since my friends and I all work full-time, we cannot meet as often as we used to. When we have the chance, we normally meet for coffee, try a new restaurant or take a short weekend trip. I particularly enjoy having long conversations with them because it allows us to catch up properly, exchange advice and temporarily forget about work-related pressure.", "vocab": ["work full-time", "catch up properly", "work-related pressure"]}, {"n": 15, "q": "What sport do you like?", "en": "I like playing badminton because it is enjoyable, affordable and suitable for people with busy schedules. I normally play with a few colleagues once or twice a week after work. It helps me stay fit, improve my concentration and release built-up stress. Although I am not a highly competitive player, I always try to improve my technique and stamina.", "vocab": ["busy schedules", "release built-up stress", "improve my technique and stamina"]}];
+      const questionText = document.getElementById("questionText");
+      const questionNumber = document.getElementById("questionNumber");
+      const runner = document.getElementById("runner");
+      const chips = document.getElementById("chips");
+      const currentStat = document.getElementById("currentStat");
+      const timeStat = document.getElementById("timeStat");
+      const metaIndex = document.getElementById("metaIndex");
+      const metaTotal = document.getElementById("metaTotal");
+      const progressLabel = document.getElementById("progressLabel");
+      const teleprompter = document.getElementById("teleprompter");
+      const playBtn = document.getElementById("playBtn");
+      const prevBtn = document.getElementById("prevBtn");
+      const nextBtn = document.getElementById("nextBtn");
+      const restartBtn = document.getElementById("restartBtn");
+      const countdownBox = document.getElementById("countdownBox");
+      const countdownOverlay = document.getElementById("countdownOverlay");
+      const countdownNumber = document.getElementById("countdownNumber");
+      const speedRange = document.getElementById("speedRange");
+      const fontRange = document.getElementById("fontRange");
+      const promptRange = document.getElementById("promptRange");
+      const speedValue = document.getElementById("speedValue");
+      const fontValue = document.getElementById("fontValue");
+      const promptValue = document.getElementById("promptValue");
+      let tickSoundEnabled = true;
+
+      let index = 0;
+      let y = 0;
+      let speed = Number(speedRange.value);
+      let countdownTimer = null;
+      let countdownValue = 10;
+      let countdownActive = false;
+      let readTimer = null;
+      let readTimeLeft = 30;
+      let playing = false;
+      let lastTime = 0;
+      let frameId = null;
+
+      metaTotal.textContent = String(data.length).padStart(2, "0");
+
+      const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (char) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      })[char]);
+
+      function highlightText(text, vocab) {
+        let output = escapeHtml(text);
+        vocab.forEach((phrase, i) => {
+          const safe = escapeHtml(phrase);
+          output = output.replace(safe, `<mark class="c${i + 1}">${safe}</mark>`);
+        });
+        return output;
+      }
+
+      function estimateReading(answer) {
+        const words = answer.trim().split(/\s+/).filter(Boolean).length;
+        return Math.max(20, Math.round(words / 2.8));
+      }
+            function updateCountdownUI() {
+        if (countdownActive) {
+          countdownBox.textContent = `Ready: ${countdownValue}`;
+        } else if (playing) {
+          countdownBox.textContent = `Read: ${readTimeLeft}s`;
+        } else {
+          countdownBox.textContent = "Ready: 10";
+        }
+        countdownNumber.textContent = String(countdownValue);
+      }
+
+      function stopReadTimer(reset = true) {
+        clearInterval(readTimer);
+        readTimer = null;
+        if (reset) {
+          readTimeLeft = 30;
+        }
+      }
+
+      function stopCountdown(reset = true) {
+        clearInterval(countdownTimer);
+        countdownTimer = null;
+        countdownActive = false;
+        countdownOverlay.hidden = true;
+        if (reset) {
+          countdownValue = 10;
+        }
+        updateCountdownUI();
+      }
+
+      function beginReading() {
+        stopCountdown(false);
+
+        // Put the first line immediately inside the visible reading zone.
+        y = Math.max(28, teleprompter.clientHeight * 0.42);
+        runner.style.transform = `translateY(${y}px)`;
+
+        playing = true;
+        readTimeLeft = 30;
+        playBtn.textContent = "❚❚ Pause";
+        updateCountdownUI();
+
+        clearInterval(readTimer);
+        readTimer = setInterval(() => {
+          readTimeLeft -= 1;
+          if (readTimeLeft <= 0) {
+            readTimeLeft = 0;
+            updateCountdownUI();
+            stop();
+            return;
+          }
+          updateCountdownUI();
+        }, 1000);
+      }
+
+      function startCountdown() {
+        if (countdownActive || playing) return;
+        countdownActive = true;
+        countdownValue = 10;
+        updateCountdownUI();
+        countdownOverlay.hidden = false;
+        playBtn.textContent = "✕ Cancel";
+
+        clearInterval(countdownTimer);
+        countdownTimer = setInterval(() => {
+          countdownValue -= 1;
+          if (countdownValue <= 0) {
+            countdownNumber.textContent = "0";
+            countdownBox.textContent = "Ready: 0";
+            clearInterval(countdownTimer);
+            countdownTimer = null;
+            beginReading();
+            return;
+          }
+          updateCountdownUI();
+        }, 1000);
+      }
+
+      function render() {
+
+        const item = data[index];
+        const no = String(item.n).padStart(2, "0");
+        questionNumber.textContent = no;
+        questionText.textContent = item.q;
+        currentStat.textContent = no;
+        metaIndex.textContent = no;
+        progressLabel.textContent = `Question ${no}`;
+        timeStat.textContent = `~${estimateReading(item.en)}s`;
+
+        runner.innerHTML = `<p>${highlightText(item.en, item.vocab)}</p>`;
+
+        chips.innerHTML = item.vocab.map((v, i) => `
+          <div class="chip">
+            <div class="chip-title">Key phrase ${i + 1}</div>
+            <div class="chip-note">${escapeHtml(v)}</div>
+          </div>
+        `).join("");
+
+        stopReadTimer(true);
+        stop();
+        stopCountdown(true);
+        restartScroll();
+      }
+
+      function setSizes() {
+        document.documentElement.style.setProperty("--runner-size", `${fontRange.value}px`);
+        document.documentElement.style.setProperty("--prompt-size", `${promptRange.value}px`);
+        fontValue.textContent = `${fontRange.value} px`;
+        promptValue.textContent = `${promptRange.value} px`;
+      }
+
+      function restartScroll() {
+        y = Math.max(28, teleprompter.clientHeight * 0.42);
+        runner.style.transform = `translateY(${y}px)`;
+      }
+
+      function stop() {
+        playing = false;
+        playBtn.textContent = "▶ Play";
+        stopReadTimer(false);
+        if (!countdownActive) {
+          countdownBox.textContent = readTimeLeft === 0 ? "Read: 0s" : "Ready: 10";
+        }
+      }
+
+      function togglePlay() {
+        if (countdownActive) {
+          stopCountdown(true);
+          playBtn.textContent = "▶ Play";
+          return;
+        }
+        if (playing) {
+          stop();
+          return;
+        }
+        readTimeLeft = 30;
+        startCountdown();
+      }
+
+      function tick(ts) {
+        if (!lastTime) lastTime = ts;
+        const dt = (ts - lastTime) / 1000;
+        lastTime = ts;
+
+        if (playing) {
+          y -= speed * dt;
+          runner.style.transform = `translateY(${y}px)`;
+
+          const runnerBottom = y + runner.offsetHeight;
+          if (runnerBottom < 0) {
+            stop();
+          }
+        }
+        frameId = requestAnimationFrame(tick);
+      }
+
+      prevBtn.addEventListener("click", () => {
+        stopReadTimer(true);
+        stop();
+        stopCountdown(true);
+        index = (index - 1 + data.length) % data.length;
+        render();
+      });
+
+      nextBtn.addEventListener("click", () => {
+        stopReadTimer(true);
+        stop();
+        stopCountdown(true);
+        index = (index + 1) % data.length;
+        render();
+      });
+
+      restartBtn.addEventListener("click", () => {
+        stopReadTimer(true);
+        stop();
+        stopCountdown(true);
+        restartScroll();
+      });
+      playBtn.addEventListener("click", () => {
+        togglePlay();
+      });
+
+      speedRange.addEventListener("input", () => {
+        speed = Number(speedRange.value);
+        speedValue.textContent = `${speed} px/s`;
+      });
+
+      fontRange.addEventListener("input", setSizes);
+      promptRange.addEventListener("input", setSizes);
+
+      window.addEventListener("resize", restartScroll);
+      document.addEventListener("keydown", (e) => {
+        if (e.code === "Space") {
+          e.preventDefault();
+          togglePlay();
+        } else if (e.code === "ArrowRight") {
+          nextBtn.click();
+        } else if (e.code === "ArrowLeft") {
+          prevBtn.click();
+        } else if (e.key.toLowerCase() === "r") {
+          restartScroll();
+        }
+      });
+
+      setSizes();
+      render();
+      speedValue.textContent = `${speed} px/s`;
+      frameId = requestAnimationFrame(tick);
+      window.addEventListener("pagehide", () => {
+        stopReadTimer(true);
+        stopCountdown(true);
+        cancelAnimationFrame(frameId);
+      });
+    })();
+  </script>
+</body>
+</html>
